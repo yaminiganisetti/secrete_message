@@ -1,7 +1,6 @@
-import jwt from 'jsonwebtoken';
-import { env } from '../config/env.js';
 import { AUTH_COOKIE_NAME } from '../utils/constants.js';
-import { Admin } from '../models/Admin.js';
+import { env } from '../config/env.js';
+import { verifySessionToken } from '../controllers/authController.js';
 
 export function extractToken(req) {
   if (req.cookies && req.cookies[AUTH_COOKIE_NAME]) {
@@ -18,43 +17,27 @@ export async function requireAuth(req, res, next) {
   res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
   res.set('Pragma', 'no-cache');
 
-  try {
-    const token = extractToken(req);
-    if (!token) {
-      return res.status(401).json({
-        success: false,
-        message: 'Authentication required. Please sign in as an organizer.',
-      });
-    }
+  const token = extractToken(req);
+  if (!token) {
+    return res.status(401).json({
+      success: false,
+      message: 'Authentication required. Please sign in as an organizer.',
+    });
+  }
 
-    const decoded = jwt.verify(token, env.jwtSecret);
-    if (!decoded?.sub || decoded?.role !== 'admin') {
-      return res.status(403).json({
-        success: false,
-        message: 'Admin access required.',
-      });
-    }
-
-    const admin = await Admin.findById(decoded.sub).select('username displayName role');
-
-    if (!admin || admin.role !== 'admin') {
-      return res.status(401).json({
-        success: false,
-        message: 'Session is no longer valid. Please sign in again.',
-      });
-    }
-
-    req.admin = {
-      id: String(admin._id),
-      username: admin.username,
-      displayName: admin.displayName,
-      role: admin.role,
-    };
-    return next();
-  } catch (err) {
+  const decoded = verifySessionToken(token);
+  if (!decoded) {
     return res.status(401).json({
       success: false,
       message: 'Invalid or expired session. Please sign in again.',
     });
   }
+
+  req.admin = {
+    id: 'organizer',
+    username: env.adminUsername,
+    displayName: 'Event Organizer',
+    role: 'admin',
+  };
+  return next();
 }

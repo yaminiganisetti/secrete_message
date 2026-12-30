@@ -1,4 +1,9 @@
-import { Message } from '../models/Message.js';
+import {
+  countPublicUnviewed,
+  createMessage,
+  existsBySubmissionToken,
+  findPublicUnviewed,
+} from '../store/messageStore.js';
 import { MESSAGE_MAX_LENGTH, NAME_MAX_LENGTH } from '../utils/constants.js';
 import {
   analyzeSafety,
@@ -40,8 +45,7 @@ export async function submitMessage(req, res, next) {
     let submissionToken;
     if (typeof rawToken === 'string' && /^[a-zA-Z0-9_-]{12,80}$/.test(rawToken.trim())) {
       submissionToken = rawToken.trim();
-      const existing = await Message.exists({ submissionToken });
-      if (existing) {
+      if (existsBySubmissionToken(submissionToken)) {
         return res.status(409).json({
           success: false,
           code: 'DUPLICATE_SUBMISSION',
@@ -53,13 +57,12 @@ export async function submitMessage(req, res, next) {
     const combinedForSafety = [messageText, receiverName, senderName || ''].join(' ');
     const { flagged, flagReasons } = analyzeSafety(combinedForSafety);
 
-    const created = await Message.create({
+    const created = await createMessage({
       messageText,
       category: category || 'Secret',
       receiverName: receiverName || null,
       senderName: isAnonymous ? null : senderName,
       isAnonymous,
-      isViewed: false,
       flagged,
       flagReasons,
       ...(submissionToken ? { submissionToken } : {}),
@@ -80,12 +83,7 @@ export async function submitMessage(req, res, next) {
 
 export async function getAllPublicMessages(_req, res, next) {
   try {
-    // Only return messages that have NOT been presented yet
-    const docs = await Message.find({ isViewed: { $ne: true } })
-      .select('messageText category receiverName senderName isAnonymous isSpecial isViewed createdAt')
-      .sort({ createdAt: 1 })
-      .lean();
-
+    const docs = findPublicUnviewed();
     const messages = docs.map(serializePublicMessage);
 
     return res.json({
@@ -100,10 +98,7 @@ export async function getAllPublicMessages(_req, res, next) {
 
 export async function getShuffledPublicMessages(_req, res, next) {
   try {
-    const docs = await Message.find({ isViewed: { $ne: true } })
-      .select('messageText category receiverName senderName isAnonymous isSpecial isViewed createdAt')
-      .lean();
-
+    const docs = findPublicUnviewed();
     const messages = shuffleArray(docs.map(serializePublicMessage));
 
     return res.json({
@@ -122,11 +117,9 @@ export async function getRandomPublicMessage(req, res, next) {
     const excludeIds = excludeParam
       .split(',')
       .map((s) => s.trim())
-      .filter((s) => /^[a-fA-F0-9]{24}$/.test(s));
+      .filter((s) => /^[a-zA-Z0-9_-]{8,64}$/.test(s));
 
-    const docs = await Message.find({ isViewed: { $ne: true } })
-      .select('messageText category receiverName senderName isAnonymous isSpecial isViewed createdAt')
-      .lean();
+    const docs = findPublicUnviewed();
 
     if (docs.length === 0) {
       return res.json({ success: true, data: null });
@@ -150,7 +143,7 @@ export async function getRandomPublicMessage(req, res, next) {
 
 export async function getPublicCount(_req, res, next) {
   try {
-    const count = await Message.countDocuments({ isViewed: { $ne: true } });
+    const count = countPublicUnviewed();
     return res.json({ success: true, count });
   } catch (err) {
     return next(err);

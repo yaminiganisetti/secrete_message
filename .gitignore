@@ -4,6 +4,7 @@ build/
 .env
 backend/.env
 frontend/.env
+backend/data/
 *.log
 .DS_Store
 coverage/

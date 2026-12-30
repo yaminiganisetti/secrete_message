@@ -2,7 +2,6 @@ import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
-import mongoose from 'mongoose';
 import { env } from './config/env.js';
 import { generalLimiter } from './middleware/rateLimiters.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
@@ -43,11 +42,10 @@ export function createApp() {
 
   // Health endpoint
   app.get('/api/health', (_req, res) => {
-    const dbReady = mongoose.connection.readyState === 1;
-    res.status(dbReady ? 200 : 503).json({
-      success: dbReady,
-      status: dbReady ? 'ok' : 'degraded',
-      database: dbReady ? 'connected' : 'disconnected',
+    res.status(200).json({
+      success: true,
+      status: 'ok',
+      storage: 'file-memory',
       timestamp: new Date().toISOString(),
     });
   });

@@ -17,7 +17,7 @@ const router = Router();
 // Strictly restricted to the single authenticated admin
 router.use(requireAuth);
 
-const validateObjectId = param('id').isMongoId().withMessage('Invalid message ID.');
+const validateObjectId = param('id').isString().trim().notEmpty().withMessage('Invalid message ID.');
 
 router.get('/stats', getStats);
 router.get('/messages', getAllMessages);
