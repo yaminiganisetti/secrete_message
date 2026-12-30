@@ -21,6 +21,8 @@ import {
   Loader2,
   Radio,
   HeartHandshake,
+  Sun,
+  Moon,
 } from 'lucide-react';
 import { BackgroundCanvas } from '../components/BackgroundCanvas.jsx';
 import { GlowingEnvelope } from '../components/GlowingEnvelope.jsx';
@@ -89,6 +91,27 @@ export function PresentationPage() {
   const [syncing, setSyncing] = useState(false);
   const [availableCount, setAvailableCount] = useState(null);
   const [error, setError] = useState('');
+  const [projectorTheme, setProjectorTheme] = useState(() => {
+    try {
+      return localStorage.getItem('secret_box_projector_theme') === 'dark' ? 'dark' : 'light';
+    } catch {
+      return 'light';
+    }
+  });
+
+  const isDark = projectorTheme === 'dark';
+
+  const toggleProjectorTheme = useCallback(() => {
+    setProjectorTheme((prev) => {
+      const next = prev === 'dark' ? 'light' : 'dark';
+      try {
+        localStorage.setItem('secret_box_projector_theme', next);
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  }, []);
 
   const confettiFiredForIdRef = useRef(null);
   const markedViewedRef = useRef(new Set());
@@ -507,31 +530,72 @@ export function PresentationPage() {
       : 0;
 
   return (
-    <div className="relative flex min-h-screen flex-col justify-between overflow-hidden bg-canvas text-ink select-none">
-      <BackgroundCanvas intensity="cinema" />
+    <div
+      className={`relative flex min-h-screen flex-col justify-between overflow-hidden select-none transition-colors duration-300 ${
+        isDark
+          ? 'bg-neutral-950 text-white'
+          : 'bg-white text-black'
+      }`}
+    >
+      {isDark ? (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(circle_at_top,_rgba(139,92,246,0.18),_transparent_55%)]"
+        />
+      ) : (
+        <BackgroundCanvas intensity="cinema" />
+      )}
 
       {(mode === 'playing' || mode === 'waiting' || mode === 'ending') && (
         <header className="relative z-20 flex items-center justify-between px-5 py-4 sm:px-8">
           <div className="flex items-center gap-3">
-            <span className="font-display text-sm font-semibold tracking-[0.2em] text-ink sm:text-base">
+            <span
+              className={`font-display text-sm font-semibold tracking-[0.2em] sm:text-base ${
+                isDark ? 'text-white' : 'text-black'
+              }`}
+            >
               SECRET BOX
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-medium text-emerald-700">
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium ${
+                isDark
+                  ? 'border-emerald-400/30 bg-emerald-500/15 text-emerald-300'
+                  : 'border-emerald-200 bg-emerald-50 text-emerald-700'
+              }`}
+            >
               <Radio className="h-3 w-3 animate-pulse" />
               Live Sync
             </span>
             {mode === 'playing' && (
-              <span className="rounded-full border border-violet-200 bg-white/80 px-3 py-1 font-mono text-xs text-plum">
+              <span
+                className={`rounded-full border px-3 py-1 font-mono text-xs ${
+                  isDark
+                    ? 'border-white/20 bg-white/10 text-white'
+                    : 'border-neutral-300 bg-neutral-100 text-black'
+                }`}
+              >
                 {currentIndex + 1} / {deck.length}
               </span>
             )}
             {mode === 'playing' && remainingInQueue > 0 && (
-              <span className="hidden rounded-full border border-violet-200 bg-violet-50 px-3 py-1 text-xs text-plum sm:inline-flex">
+              <span
+                className={`hidden rounded-full border px-3 py-1 text-xs sm:inline-flex ${
+                  isDark
+                    ? 'border-white/20 bg-white/10 text-white/90'
+                    : 'border-neutral-300 bg-neutral-100 text-black'
+                }`}
+              >
                 {remainingInQueue} waiting next
               </span>
             )}
             {isPaused && mode === 'playing' && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800">
+              <span
+                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium ${
+                  isDark
+                    ? 'border-amber-400/30 bg-amber-500/15 text-amber-200'
+                    : 'border-amber-300 bg-amber-50 text-amber-900'
+                }`}
+              >
                 <Pause className="h-3 w-3" />
                 Paused
               </span>
@@ -543,16 +607,37 @@ export function PresentationPage() {
               <motion.span
                 initial={{ opacity: 0, x: 10 }}
                 animate={{ opacity: 1, x: 0 }}
-                className="hidden rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700 md:inline-flex"
+                className={`hidden rounded-full border px-3 py-1 text-xs font-medium md:inline-flex ${
+                  isDark
+                    ? 'border-emerald-400/30 bg-emerald-500/15 text-emerald-300'
+                    : 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                }`}
               >
                 {syncNotice}
               </motion.span>
             )}
             <button
               type="button"
+              onClick={toggleProjectorTheme}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
+                isDark
+                  ? 'border-white/20 bg-white/10 text-white hover:bg-white/20'
+                  : 'border-neutral-300 bg-white text-black hover:bg-neutral-100'
+              }`}
+              title={isDark ? 'Switch to White Theme' : 'Switch to Dark Theme'}
+            >
+              {isDark ? <Sun className="h-3.5 w-3.5 text-amber-300" /> : <Moon className="h-3.5 w-3.5" />}
+              <span className="hidden sm:inline">{isDark ? 'White' : 'Dark'}</span>
+            </button>
+            <button
+              type="button"
               onClick={() => syncLiveUpdates(true)}
               disabled={syncing}
-              className="btn-ghost px-3 py-1.5 text-xs"
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
+                isDark
+                  ? 'border-white/20 bg-white/10 text-white hover:bg-white/20'
+                  : 'border-neutral-300 bg-white text-black hover:bg-neutral-100'
+              }`}
             >
               <RefreshCw className={`h-3.5 w-3.5 ${syncing ? 'animate-spin' : ''}`} />
               <span className="hidden sm:inline">Sync</span>
@@ -560,7 +645,11 @@ export function PresentationPage() {
             <button
               type="button"
               onClick={handleExit}
-              className="btn-ghost px-3 py-1.5 text-xs"
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
+                isDark
+                  ? 'border-white/20 bg-white/10 text-white hover:bg-white/20'
+                  : 'border-neutral-300 bg-white text-black hover:bg-neutral-100'
+              }`}
               title="Back to Admin (Esc)"
             >
               <LogOut className="h-3.5 w-3.5" />
@@ -581,10 +670,18 @@ export function PresentationPage() {
               transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
               className="flex w-full max-w-3xl flex-col items-center text-center"
             >
-              <h1 className="font-display text-5xl font-semibold tracking-[0.14em] text-gradient sm:text-6xl lg:text-7xl">
+              <h1
+                className={`font-display text-5xl font-semibold tracking-[0.14em] sm:text-6xl lg:text-7xl ${
+                  isDark ? 'text-white' : 'text-black'
+                }`}
+              >
                 SECRET BOX
               </h1>
-              <p className="mt-4 max-w-xl font-display text-lg italic text-plum sm:text-2xl">
+              <p
+                className={`mt-4 max-w-xl font-display text-lg italic sm:text-2xl ${
+                  isDark ? 'text-white/85' : 'text-black/80'
+                }`}
+              >
                 &ldquo;Tonight, some secrets will finally be heard.&rdquo;
               </p>
 
@@ -608,7 +705,7 @@ export function PresentationPage() {
               </button>
 
               {availableCount !== null && (
-                <p className="mt-4 font-mono text-xs text-muted">
+                <p className={`mt-4 font-mono text-xs ${isDark ? 'text-white/75' : 'text-black/70'}`}>
                   {availableCount} new unpresented secret{availableCount === 1 ? '' : 's'} ready • stays{' '}
                   {displaySeconds === 0 ? 'manual' : `${displaySeconds}s each`}
                 </p>
@@ -617,10 +714,30 @@ export function PresentationPage() {
               <div className="mt-7 flex flex-wrap items-center justify-center gap-2.5">
                 <button
                   type="button"
-                  onClick={handleCycleDuration}
-                  className="btn-ghost px-3.5 py-1.5 text-xs"
+                  onClick={toggleProjectorTheme}
+                  className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-medium transition ${
+                    isDark
+                      ? 'border-white/25 bg-white/10 text-white hover:bg-white/20'
+                      : 'border-neutral-300 bg-white text-black hover:bg-neutral-100'
+                  }`}
                 >
-                  <Timer className="h-3.5 w-3.5 text-amethyst" />
+                  {isDark ? (
+                    <Sun className="h-3.5 w-3.5 text-amber-300" />
+                  ) : (
+                    <Moon className="h-3.5 w-3.5 text-black" />
+                  )}
+                  <span>{isDark ? 'Theme: Dark (White Text)' : 'Theme: White (Black Text)'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCycleDuration}
+                  className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-medium transition ${
+                    isDark
+                      ? 'border-white/25 bg-white/10 text-white hover:bg-white/20'
+                      : 'border-neutral-300 bg-white text-black hover:bg-neutral-100'
+                  }`}
+                >
+                  <Timer className={`h-3.5 w-3.5 ${isDark ? 'text-violet-300' : 'text-amethyst'}`} />
                   <span>
                     Stay time: {displaySeconds === 60 ? '1 min' : displaySeconds === 30 ? '30s' : 'Manual'}
                   </span>
@@ -628,14 +745,16 @@ export function PresentationPage() {
                 <button
                   type="button"
                   onClick={toggleMusic}
-                  className={`btn-ghost px-3.5 py-1.5 text-xs ${
-                    musicEnabled ? 'border-amethyst bg-violet-100 text-ink' : ''
+                  className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-medium transition ${
+                    isDark
+                      ? 'border-white/25 bg-white/10 text-white hover:bg-white/20'
+                      : 'border-neutral-300 bg-white text-black hover:bg-neutral-100'
                   }`}
                 >
                   {musicEnabled ? (
-                    <Volume2 className="h-3.5 w-3.5 text-amethyst" />
+                    <Volume2 className={`h-3.5 w-3.5 ${isDark ? 'text-violet-300' : 'text-amethyst'}`} />
                   ) : (
-                    <VolumeX className="h-3.5 w-3.5 text-muted" />
+                    <VolumeX className={`h-3.5 w-3.5 ${isDark ? 'text-white/70' : 'text-black/60'}`} />
                   )}
                   <span>{musicEnabled ? 'Music On' : 'Music Off'}</span>
                 </button>
@@ -662,18 +781,26 @@ export function PresentationPage() {
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
-              className="glass-card max-w-lg rounded-3xl px-8 py-12 text-center"
+              className={`max-w-lg rounded-3xl border px-8 py-12 text-center shadow-xl ${
+                isDark
+                  ? 'border-white/15 bg-neutral-900/95 text-white'
+                  : 'border-neutral-200 bg-white text-black'
+              }`}
             >
               <GlowingEnvelope size="sm" className="mx-auto mb-6" />
-              <h2 className="font-display text-2xl font-semibold text-ink">
+              <h2 className={`font-display text-2xl font-semibold ${isDark ? 'text-white' : 'text-black'}`}>
                 No new secrets waiting yet
               </h2>
-              <p className="mt-3 text-sm leading-relaxed text-muted">
+              <p className={`mt-3 text-sm leading-relaxed ${isDark ? 'text-white/75' : 'text-black/75'}`}>
                 Only new, unpresented messages appear here. As soon as someone submits a new
                 secret, it will automatically show up and stay for{' '}
                 {displaySeconds === 60 ? '1 minute' : `${displaySeconds}s`}.
               </p>
-              <div className="mt-6 flex items-center justify-center gap-2 text-xs font-medium text-emerald-700">
+              <div
+                className={`mt-6 flex items-center justify-center gap-2 text-xs font-medium ${
+                  isDark ? 'text-emerald-300' : 'text-emerald-700'
+                }`}
+              >
                 <Radio className="h-3.5 w-3.5 animate-pulse" />
                 <span>Listening live every 5 seconds</span>
               </div>
@@ -713,10 +840,14 @@ export function PresentationPage() {
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: -22, scale: 0.97 }}
                     transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-                    className="glass-card relative w-full overflow-hidden rounded-[2rem] bg-white/95 px-8 py-14 sm:px-16 sm:py-20 lg:px-24 lg:py-24"
+                    className={`relative w-full overflow-hidden rounded-[2rem] border px-8 py-14 shadow-2xl sm:px-16 sm:py-20 lg:px-24 lg:py-24 ${
+                      isDark
+                        ? 'border-white/15 bg-neutral-900/95 text-white'
+                        : 'border-neutral-200 bg-white text-black'
+                    }`}
                   >
                     {displaySeconds > 0 && (
-                      <div className="absolute inset-x-0 top-0 h-1.5 bg-violet-100">
+                      <div className={`absolute inset-x-0 top-0 h-1.5 ${isDark ? 'bg-white/10' : 'bg-neutral-200'}`}>
                         <div
                           className="h-full bg-gradient-to-r from-violet-600 via-purple-500 to-pink-500 transition-all duration-1000 ease-linear"
                           style={{ width: `${timerProgress}%` }}
@@ -724,7 +855,11 @@ export function PresentationPage() {
                       </div>
                     )}
 
-                    <blockquote className="mx-auto max-w-4xl whitespace-pre-wrap font-display text-3xl font-medium italic leading-[1.45] text-ink sm:text-4xl md:text-5xl">
+                    <blockquote
+                      className={`mx-auto max-w-4xl whitespace-pre-wrap font-display text-3xl font-medium italic leading-[1.45] sm:text-4xl md:text-5xl ${
+                        isDark ? 'text-white' : 'text-black'
+                      }`}
+                    >
                       &ldquo;{currentMessage.messageText.slice(0, typedCount)}
                       {typedCount < currentMessage.messageText.length && (
                         <span className="ml-0.5 inline-block h-[0.9em] w-[2px] animate-pulse bg-amethyst align-middle" />
@@ -738,11 +873,18 @@ export function PresentationPage() {
                           initial={{ opacity: 0, y: 10 }}
                           animate={{ opacity: 1, y: 0 }}
                           transition={{ duration: 0.45 }}
-                          className="mt-8 inline-flex items-center gap-2 rounded-full border border-pink-200 bg-pink-50 px-5 py-1.5 text-base text-pink-800 sm:text-lg"
+                          className={`mt-8 inline-flex items-center gap-2 rounded-full border px-5 py-1.5 text-base sm:text-lg ${
+                            isDark
+                              ? 'border-pink-400/30 bg-pink-500/15 text-white'
+                              : 'border-pink-300 bg-pink-50 text-black'
+                          }`}
                         >
                           <HeartHandshake className="h-4.5 w-4.5 text-blush" />
                           <span>
-                            For <strong className="font-semibold text-ink">{currentMessage.receiverName}</strong>
+                            For{' '}
+                            <strong className={`font-semibold ${isDark ? 'text-white' : 'text-black'}`}>
+                              {currentMessage.receiverName}
+                            </strong>
                           </span>
                         </motion.p>
                       )}
@@ -750,8 +892,14 @@ export function PresentationPage() {
 
                     {displaySeconds > 0 && typedCount >= currentMessage.messageText.length && (
                       <div className="mt-10 flex items-center justify-center">
-                        <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-200 bg-violet-50 px-4 py-1.5 font-mono text-xs text-plum">
-                          <Timer className="h-3.5 w-3.5 text-amethyst" />
+                        <span
+                          className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-1.5 font-mono text-xs ${
+                            isDark
+                              ? 'border-white/20 bg-white/10 text-white/90'
+                              : 'border-neutral-300 bg-neutral-100 text-black'
+                          }`}
+                        >
+                          <Timer className={`h-3.5 w-3.5 ${isDark ? 'text-violet-300' : 'text-amethyst'}`} />
                           <span>
                             {isPaused ? 'Paused at ' : 'Next in '}
                             {formatTimer(timeLeft)}
@@ -772,18 +920,36 @@ export function PresentationPage() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-              className="glass-card relative max-w-3xl rounded-[2rem] px-8 py-14 text-center sm:px-14"
+              className={`relative max-w-3xl rounded-[2rem] border px-8 py-14 text-center shadow-2xl sm:px-14 ${
+                isDark
+                  ? 'border-white/15 bg-neutral-900/95 text-white'
+                  : 'border-neutral-200 bg-white text-black'
+              }`}
             >
-              <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-4 py-1 text-xs font-medium uppercase tracking-[0.2em] text-emerald-700">
+              <div
+                className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-1 text-xs font-medium uppercase tracking-[0.2em] ${
+                  isDark
+                    ? 'border-emerald-400/30 bg-emerald-500/15 text-emerald-300'
+                    : 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                }`}
+              >
                 <Radio className="h-3.5 w-3.5 animate-pulse" />
                 <span>All caught up — listening live</span>
               </div>
 
-              <h2 className="mt-7 font-display text-3xl font-semibold italic leading-snug text-gradient sm:text-4xl lg:text-5xl">
+              <h2
+                className={`mt-7 font-display text-3xl font-semibold italic leading-snug sm:text-4xl lg:text-5xl ${
+                  isDark ? 'text-white' : 'text-black'
+                }`}
+              >
                 &ldquo;Every secret had a story. Every message made this class more special.&rdquo;
               </h2>
 
-              <p className="mt-6 font-mono text-xs uppercase tracking-widest text-muted">
+              <p
+                className={`mt-6 font-mono text-xs uppercase tracking-widest ${
+                  isDark ? 'text-white/75' : 'text-black/70'
+                }`}
+              >
                 {deck.length} secret{deck.length === 1 ? '' : 's'} shown • new messages appear automatically
               </p>
 
@@ -799,7 +965,11 @@ export function PresentationPage() {
                 <button
                   type="button"
                   onClick={handleExit}
-                  className="btn-ghost px-6 py-3.5 text-sm"
+                  className={`inline-flex items-center justify-center gap-2 rounded-full border px-6 py-3.5 text-sm font-medium transition ${
+                    isDark
+                      ? 'border-white/25 bg-white/10 text-white hover:bg-white/20'
+                      : 'border-neutral-300 bg-white text-black hover:bg-neutral-100'
+                  }`}
                 >
                   Manage / Delete Viewed
                 </button>
@@ -811,12 +981,20 @@ export function PresentationPage() {
 
       {(mode === 'playing' || mode === 'ending' || mode === 'waiting') && (
         <footer className="relative z-20 px-4 pb-5 pt-2 sm:px-6">
-          <div className="glass-panel mx-auto flex max-w-fit flex-wrap items-center justify-center gap-1.5 rounded-full px-3 py-2 sm:gap-2 sm:px-4">
+          <div
+            className={`mx-auto flex max-w-fit flex-wrap items-center justify-center gap-1.5 rounded-full border px-3 py-2 shadow-lg backdrop-blur-md sm:gap-2 sm:px-4 ${
+              isDark
+                ? 'border-white/15 bg-neutral-900/90 text-white'
+                : 'border-neutral-300 bg-white/95 text-black'
+            }`}
+          >
             <button
               type="button"
               onClick={handlePrev}
               disabled={mode === 'waiting' || (mode === 'playing' && currentIndex === 0)}
-              className="rounded-full p-2 text-plum transition hover:bg-violet-50 disabled:opacity-30"
+              className={`rounded-full p-2 transition disabled:opacity-30 ${
+                isDark ? 'text-white hover:bg-white/10' : 'text-black hover:bg-neutral-100'
+              }`}
               title="Previous (←)"
             >
               <ChevronLeft className="h-5 w-5" />
@@ -826,7 +1004,11 @@ export function PresentationPage() {
               <button
                 type="button"
                 onClick={handleTogglePause}
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-violet-200 bg-violet-50 text-amethyst transition hover:bg-violet-100"
+                className={`flex h-10 w-10 items-center justify-center rounded-full border transition ${
+                  isDark
+                    ? 'border-white/20 bg-white/10 text-white hover:bg-white/20'
+                    : 'border-neutral-300 bg-neutral-100 text-black hover:bg-neutral-200'
+                }`}
                 title={isPaused ? 'Resume (Space)' : 'Pause (Space)'}
               >
                 {isPaused ? <Play className="ml-0.5 h-4 w-4" /> : <Pause className="h-4 w-4" />}
@@ -851,12 +1033,14 @@ export function PresentationPage() {
               </button>
             )}
 
-            <span className="mx-1 hidden h-6 w-px bg-violet-200 sm:block" />
+            <span className={`mx-1 hidden h-6 w-px sm:block ${isDark ? 'bg-white/20' : 'bg-neutral-300'}`} />
 
             <button
               type="button"
               onClick={handleCycleDuration}
-              className="rounded-full px-2.5 py-1.5 font-mono text-xs text-amethyst transition hover:bg-violet-50"
+              className={`rounded-full px-2.5 py-1.5 font-mono text-xs transition ${
+                isDark ? 'text-white hover:bg-white/10' : 'text-black hover:bg-neutral-100'
+              }`}
               title="Switch timer (1m / 30s / OFF)"
             >
               {displaySeconds === 60 ? '1m' : displaySeconds === 30 ? '30s' : 'OFF'}
@@ -865,7 +1049,9 @@ export function PresentationPage() {
             <button
               type="button"
               onClick={handleRandomSurprise}
-              className="rounded-full p-2 text-plum transition hover:bg-violet-50 hover:text-amethyst"
+              className={`rounded-full p-2 transition ${
+                isDark ? 'text-white hover:bg-white/10' : 'text-black hover:bg-neutral-100'
+              }`}
               title="Random Surprise"
             >
               <Dices className="h-4.5 w-4.5" />
@@ -874,7 +1060,9 @@ export function PresentationPage() {
             <button
               type="button"
               onClick={handleShuffle}
-              className="rounded-full p-2 text-plum transition hover:bg-violet-50 hover:text-amethyst"
+              className={`rounded-full p-2 transition ${
+                isDark ? 'text-white hover:bg-white/10' : 'text-black hover:bg-neutral-100'
+              }`}
               title="Shuffle"
             >
               <Shuffle className="h-4.5 w-4.5" />
@@ -883,8 +1071,14 @@ export function PresentationPage() {
             <button
               type="button"
               onClick={toggleMusic}
-              className={`rounded-full p-2 transition hover:bg-violet-50 ${
-                musicEnabled ? 'text-amethyst' : 'text-muted hover:text-ink'
+              className={`rounded-full p-2 transition ${
+                isDark
+                  ? musicEnabled
+                    ? 'text-violet-300 hover:bg-white/10'
+                    : 'text-white/60 hover:bg-white/10 hover:text-white'
+                  : musicEnabled
+                    ? 'text-amethyst hover:bg-neutral-100'
+                    : 'text-black/60 hover:bg-neutral-100 hover:text-black'
               }`}
               title="Toggle music"
             >
@@ -894,7 +1088,9 @@ export function PresentationPage() {
             <button
               type="button"
               onClick={handleRestart}
-              className="rounded-full p-2 text-plum transition hover:bg-violet-50 hover:text-amethyst"
+              className={`rounded-full p-2 transition ${
+                isDark ? 'text-white hover:bg-white/10' : 'text-black hover:bg-neutral-100'
+              }`}
               title="Restart"
             >
               <RotateCcw className="h-4.5 w-4.5" />
@@ -902,8 +1098,21 @@ export function PresentationPage() {
 
             <button
               type="button"
+              onClick={toggleProjectorTheme}
+              className={`rounded-full p-2 transition ${
+                isDark ? 'text-amber-300 hover:bg-white/10' : 'text-black hover:bg-neutral-100'
+              }`}
+              title={isDark ? 'Switch to White Theme' : 'Switch to Dark Theme'}
+            >
+              {isDark ? <Sun className="h-4.5 w-4.5" /> : <Moon className="h-4.5 w-4.5" />}
+            </button>
+
+            <button
+              type="button"
               onClick={toggleFullscreen}
-              className="rounded-full p-2 text-plum transition hover:bg-violet-50 hover:text-amethyst"
+              className={`rounded-full p-2 transition ${
+                isDark ? 'text-white hover:bg-white/10' : 'text-black hover:bg-neutral-100'
+              }`}
               title="Fullscreen"
             >
               {isFullscreen ? (
