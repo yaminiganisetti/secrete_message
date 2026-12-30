@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Lock, User, Loader2, AlertCircle, ShieldCheck } from 'lucide-react';
+import { Lock, User, Loader2, AlertCircle, ShieldCheck, Eye, EyeOff } from 'lucide-react';
 import { BackgroundCanvas } from '../components/BackgroundCanvas.jsx';
 import { BrandLogo } from '../components/BrandLogo.jsx';
 import { PageTransition } from '../components/PageTransition.jsx';
@@ -17,6 +17,7 @@ export function AdminLoginPage() {
 
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
@@ -102,13 +103,21 @@ export function AdminLoginPage() {
                 <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted/70" />
                 <input
                   id="admin-password"
-                  type="password"
+                  type={showPassword ? 'text' : 'password'}
                   autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Enter admin password"
-                  className="glass-input w-full rounded-xl py-3 pl-10 pr-4 text-sm placeholder:text-muted/60"
+                  className="glass-input w-full rounded-xl py-3 pl-10 pr-11 text-sm placeholder:text-muted/60"
                 />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1 text-muted/70 transition-colors hover:text-plum focus:outline-none"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
               </div>
             </div>
 
